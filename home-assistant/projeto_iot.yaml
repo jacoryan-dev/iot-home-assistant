@@ -1,0 +1,106 @@
+mqtt:
+  sensor:
+    - name: Temperatura física do Projeto IoT Home Assistant
+      unique_id: projeto_iot_real_temp
+      default_entity_id: sensor.projeto_iot_temperatura_fisica
+      state_topic: iot/projeto-iot/real/temperatura
+      availability_topic: iot/projeto-iot/esp/status
+      expire_after: 45
+      device_class: temperature
+      unit_of_measurement: "°C"
+      state_class: measurement
+    - name: Umidade física do Projeto IoT Home Assistant
+      unique_id: projeto_iot_real_hum
+      default_entity_id: sensor.projeto_iot_umidade_fisica
+      state_topic: iot/projeto-iot/real/umidade
+      availability_topic: iot/projeto-iot/esp/status
+      expire_after: 45
+      device_class: humidity
+      unit_of_measurement: "%"
+      state_class: measurement
+    - name: Temperatura simulada do Projeto IoT Home Assistant
+      unique_id: projeto_iot_sim_temp
+      default_entity_id: sensor.projeto_iot_temperatura_simulada
+      state_topic: iot/projeto-iot/simulacao/temperatura
+      device_class: temperature
+      unit_of_measurement: "°C"
+    - name: Umidade simulada do Projeto IoT Home Assistant
+      unique_id: projeto_iot_sim_hum
+      default_entity_id: sensor.projeto_iot_umidade_simulada
+      state_topic: iot/projeto-iot/simulacao/umidade
+      device_class: humidity
+      unit_of_measurement: "%"
+  switch:
+    - name: Lâmpada do Projeto IoT Home Assistant
+      unique_id: projeto_iot_lampada
+      default_entity_id: switch.lampada_projeto_iot
+      command_topic: iot/projeto-iot/lampada/set
+      state_topic: iot/projeto-iot/lampada/state
+      availability_topic: iot/projeto-iot/esp/status
+      retain: false
+
+input_boolean:
+  projeto_iot_simulacao:
+    name: Ativar simulação do Projeto IoT Home Assistant
+    initial: false
+
+template:
+  - sensor:
+      - name: Temperatura do Projeto IoT Home Assistant
+        unique_id: projeto_iot_temp_ativa
+        default_entity_id: sensor.temperatura_projeto_iot
+        device_class: temperature
+        unit_of_measurement: "°C"
+        availability: >
+          {% set fonte = 'sensor.projeto_iot_temperatura_simulada' if is_state('input_boolean.projeto_iot_simulacao', 'on') else 'sensor.projeto_iot_temperatura_fisica' %}
+          {{ is_number(states(fonte)) }}
+        state: >
+          {% set fonte = 'sensor.projeto_iot_temperatura_simulada' if is_state('input_boolean.projeto_iot_simulacao', 'on') else 'sensor.projeto_iot_temperatura_fisica' %}
+          {{ states(fonte) | float(none) }}
+        attributes:
+          origem: "{{ 'simulada' if is_state('input_boolean.projeto_iot_simulacao', 'on') else 'física' }}"
+      - name: Umidade do Projeto IoT Home Assistant
+        unique_id: projeto_iot_hum_ativa
+        default_entity_id: sensor.umidade_projeto_iot
+        device_class: humidity
+        unit_of_measurement: "%"
+        availability: >
+          {% set fonte = 'sensor.projeto_iot_umidade_simulada' if is_state('input_boolean.projeto_iot_simulacao', 'on') else 'sensor.projeto_iot_umidade_fisica' %}
+          {{ is_number(states(fonte)) }}
+        state: >
+          {% set fonte = 'sensor.projeto_iot_umidade_simulada' if is_state('input_boolean.projeto_iot_simulacao', 'on') else 'sensor.projeto_iot_umidade_fisica' %}
+          {{ states(fonte) | float(none) }}
+        attributes:
+          origem: "{{ 'simulada' if is_state('input_boolean.projeto_iot_simulacao', 'on') else 'física' }}"
+
+automation:
+  - id: projeto_iot_alerta_calor
+    alias: "Projeto IoT Home Assistant | Alerta de calor"
+    triggers:
+      - trigger: template
+        value_template: "{{ states('sensor.temperatura_projeto_iot') | float(-999) >= 30 }}"
+    actions:
+      - action: mqtt.publish
+        data:
+          topic: bot/saida
+          qos: 1
+          retain: false
+          payload: >
+            {{ {'text': 'Alerta: temperatura do Projeto IoT Home Assistant em '
+                ~ states('sensor.temperatura_projeto_iot') ~ ' °C (leitura '
+                ~ state_attr('sensor.temperatura_projeto_iot', 'origem') ~ ').'} | to_json }}
+    mode: single
+
+  - id: projeto_iot_resumo_diario
+    alias: "Projeto IoT Home Assistant | Resumo diário"
+    triggers:
+      - trigger: time
+        at: "18:00:00"
+    actions:
+      - action: mqtt.publish
+        data:
+          topic: iot/projeto-iot/resumo
+          payload: RESUMO
+          qos: 1
+          retain: false
+    mode: single

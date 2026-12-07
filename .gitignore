@@ -1,0 +1,10 @@
+.env
+node_modules/
+firmware/secrets.yaml
+firmware/.esphome/
+.venv/
+.venv-whisper/
+.wwebjs_auth/
+.wwebjs_cache/
+auditoria.jsonl
+.DS_Store

@@ -1,0 +1,25 @@
+title: Projeto IoT Home Assistant
+views:
+  - title: Monitoramento
+    path: projeto-iot
+    icon: mdi:home-thermometer
+    theme: default
+    cards:
+      - type: entities
+        title: Monitoramento e controle
+        entities:
+          - sensor.temperatura_projeto_iot
+          - sensor.umidade_projeto_iot
+          - switch.lampada_projeto_iot
+          - input_boolean.projeto_iot_simulacao
+      - type: history-graph
+        title: Temperatura e umidade físicas
+        hours_to_show: 6
+        entities:
+          - sensor.projeto_iot_temperatura_fisica
+          - sensor.projeto_iot_umidade_fisica
+      - type: entities
+        title: Leituras simuladas
+        entities:
+          - sensor.projeto_iot_temperatura_simulada
+          - sensor.projeto_iot_umidade_simulada

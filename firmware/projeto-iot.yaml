@@ -1,0 +1,54 @@
+esphome:
+  name: projeto-iot
+  friendly_name: Projeto IoT Home Assistant
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+logger:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+mqtt:
+  broker: !secret mqtt_host
+  port: 1883
+  username: !secret mqtt_username
+  password: !secret mqtt_password
+  discovery: false
+  topic_prefix: iot/projeto-iot/esp
+  birth_message:
+    topic: iot/projeto-iot/esp/status
+    payload: online
+  will_message:
+    topic: iot/projeto-iot/esp/status
+    payload: offline
+  shutdown_message:
+    topic: iot/projeto-iot/esp/status
+    payload: offline
+
+sensor:
+  - platform: dht
+    pin: GPIO27
+    model: DHT22
+    update_interval: 10s
+    temperature:
+      name: Temperatura física
+      accuracy_decimals: 1
+      state_topic: iot/projeto-iot/real/temperatura
+    humidity:
+      name: Umidade física
+      accuracy_decimals: 1
+      state_topic: iot/projeto-iot/real/umidade
+
+switch:
+  - platform: gpio
+    id: lampada
+    name: Lâmpada do Projeto IoT Home Assistant
+    pin: GPIO23
+    restore_mode: ALWAYS_OFF
+    command_topic: iot/projeto-iot/lampada/set
+    state_topic: iot/projeto-iot/lampada/state
